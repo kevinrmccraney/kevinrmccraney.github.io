@@ -5,11 +5,11 @@ template: infra
 keywords: index
 ---
 
-[<img class="img-circle" src="./img/me.png" width="100"/>](./img/me.png "Picture of me")
+[<img class="img-circle" src="./img/me.png" width="100" alt="Kevin McCraney; descriptive portrait alt text pending"/>](./img/me.png "Picture of me")
 
 ## About Me
 
-I am a graduate of the University of Washington's MSIM program, specializing in data science, user experience, and information architecture. If you'd like to hire me as a consultant, [here are some of the things I can do](/hire-me.html).
+I am a graduate of the University of Washington's MSIM program, specializing in data science, user experience, and information architecture. If you'd like to hire me as a consultant, [here are some of the things I can do](./hire-me.html).
 
 <details><summary>Here's my [bio](./bio.html) and a [professional timeline](./timeline.html).</summary> I'm interested in music, teaching methods, the history of technology, community building, design, economics, and other such things.
 
@@ -23,6 +23,7 @@ Get in touch at [GitHub](https://github.com/kevinrmccraney) or [via email](mailt
 - [Open Data Literacy Internship: NLP on Public Records](./odl.html)
 - [2015 iConference Video Contest](./iconference.html)
 - [Ongoing Job Application Visualization](./job-search.html)
+- [Manifest: My Garage Organization Software](./manifest.html)
 
 ## ✍️ Writing
 
@@ -32,9 +33,11 @@ Get in touch at [GitHub](https://github.com/kevinrmccraney) or [via email](mailt
 - [Hiring and the Job Search](./job-search.html)
 - [Troubled Worlds Curriculum Design](./troubled-worlds.html)
 - [About this Site (and Personal Sites Generally)](./this-site.html)
+- [Generative AI Policy](./gen-ai.html)
 
 ## 📝 Lists
 
 - Things I am doing [now](./now.html), inspired by Derek Sivers.
+- [2026 Software projects](./2026-projects.html)
 - [Gear](./gear.html) I use to do various projects.
 - [Colophon](./colophon.html)

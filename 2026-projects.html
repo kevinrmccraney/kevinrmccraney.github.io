@@ -1,0 +1,76 @@
+<html>
+    <head>
+        <title>🧑‍💻 2026 Programming Projects</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="content-type" content="text/html; charset=utf-8" />
+        <meta
+            name="description"
+            content="Kevin McCraney, Data Science and UX Professional"
+        />
+        <meta name="ROBOTS" content="INDEX,FOLLOW" />
+        <link
+            href="https://afeld.github.io/emoji-css/emoji.css"
+            rel="stylesheet"
+        />
+        <link
+            href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,900"
+            rel="stylesheet"
+        />
+        <link href="./res/css/style.css" rel="stylesheet" />
+        <script src="./res/js/site.js"></script>
+    </head>
+    <body>
+        <section class="content">
+            <section class="controls">
+                <span style="float: left"
+                    ><a href="./index.html">Back to Home</a></span
+                >
+                <span style="float: right">
+                    <button
+                        href="#"
+                        id="tldr-btn"
+                        onclick="tldr()"
+                        onmouseover="this.style.cursor='help'"
+                        onmouseout="this.style.cursor='default'"
+                    >
+                        tl;dr
+                    </button>
+                    <div id="tooltip">
+                        Click to summarize. It doesn't work on every page...
+                        some are short enough!
+                    </div>
+                </span>
+            </section>
+            <h1>🧑‍💻 2026 Programming Projects</h1>
+            <h2>2026 Software Projects</h2>
+<p>I spent a fair amount of 2026 unemployed. In some ways that was unfortunate, mostly for my bank account. But in other ways, it was a lot of fun. I got to learn so much about the world of macOS and iOS development, and built a number of applications that ended up being exploratory and useful to me.</p>
+<p>Each software tool is ordered by frequency of use.</p>
+<h3>Successful Software Tools</h3>
+<p>AI Usage Menu - Shows the limits left for your preferred AI platform (I use ChatGPT and Cursor) in the menu bar. I use this daily.</p>
+<p>Application Fill - A Safari Extension that stores personal information used on job applications and fills fields in for you. This is defined manually, and can be extended based on specific questions you see with frequency. I use this daily to apply for jobs.</p>
+<p>Dotfiles - organizing my dot files into a repository and splitting up across files. This makes migration to new systems easier. I use this whenever I’m in my terminal.</p>
+<p>CropTool - Rotates and crops images to a fixed size (2000x2000) which I use as cover art on my blog. It’s incredibly fast to open, edit, and save. I use this multiple times a week.</p>
+<p>Manifest - Inventory tracking tool for the home, designed to look like a stock macOS app. I use this weekly.</p>
+<p>Seattle Events - Scraper for major venues in the Seattle area, with a card sort mechanism for determining what performances are of interest. Allows me to put together a list of performances to attend. I check this weekly.</p>
+<p>iX500 Menu Bar App - The ScanSnap iX500 is an excellent duplex document scanner, but the software is incredibly bloated. All I need is something to scan PDFs or images to my photos directory at a predefined quality level. This tool allows me to do that, and lives in the menu bar. You can use the preexisting buttons on the scanner to operate it, and it handles jams and other things. I use this probably monthly when scanning documents.</p>
+<p>Sortify - Allows you to manually classify and regroup PDF pages into separate files. I do bulk scanning of my parents’ personal documents as I digitize their filing cabinets, and regrouping a hundred-page PDF into seven fourteen-page PDFs is fast using this tool. I use this probably monthly or quarterly.</p>
+<p>Tab Triage - Same as above, but for going through a list of URLs. It opens a browser with several workers in the background to preload pages and get their basic content, and then you classify each page into a category.</p>
+<p>ShopgoodwillCosts - Gets the shipping cost, handling, and approximate tax in my jurisdiction for a favorited item on the Shopgoodwill platform and displays it as a tooltip when hovering over that item. Allows you to see the full cost of purchasing something. I use this when I’m on the site, but I don’t explicitly interact with it, so it’s at the end of the list. </p>
+<p>Microlooper - Did you ever open several Audacity windows, load some parts of songs, and play them overtop one another? This is a simple looper that does just that, and exports files to Ableton Live’s ALS format. There are basic effects and panning as well. I aspire to use this with a friend on an ambient music project.</p>
+<p>BookVision - iOS app that allows you to take a picture of a shelf of books, segment the spines, and identify ISBNs for each book. Currently has some problems with segmentation, but there’s approximately 70% accuracy for returned ISBNs. </p>
+<h3>Incomplete Scripts and Projects</h3>
+<p>Depending on how you look at it, I also wasted tokens on the following projects:</p>
+<p>Restructuring my Obsidian vault to incorporate images (ChatGPT did not do a good job with this, and made the tags excessively verbose)</p>
+<p>CPU-based transcription pipeline that runs on my spare Mac mini</p>
+<p>OCR pipeline for conversion of a picture of a page of a book to a precise lookup in a digital copy of the same book</p>
+<p>If there is any interest in the projects that are unlinked, I would be happy to upload them to GitHub. Please reach out and let me know.</p>
+        </section>
+        <script>
+            const detailTags = document.querySelectorAll("details");
+
+            detailTags.forEach((detail) => {
+                detail.setAttribute("open", "");
+            });
+        </script>
+    </body>
+</html>

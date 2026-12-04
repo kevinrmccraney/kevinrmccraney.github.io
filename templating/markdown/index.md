@@ -23,7 +23,7 @@ Get in touch at [GitHub](https://github.com/kevinrmccraney) or [via email](mailt
 - [Open Data Literacy Internship: NLP on Public Records](./odl.html)
 - [2015 iConference Video Contest](./iconference.html)
 - [Ongoing Job Application Visualization](./job-search.html)
-- [Manifest: My Garage Organization Software](./manifest.html)
+- [Manifest, My Organizing App](./manifest.html)
 
 ## ✍️ Writing
 

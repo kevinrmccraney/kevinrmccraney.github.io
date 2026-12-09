@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title} — Kevin McCraney</title>
+  <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
+  <link rel="stylesheet" href="/art/styles.css">
+  <script src="/art/gallery.js" defer></script>
+</head>
+<body class="{body_class}">
+  <nav class="art-nav"><a class="back-home" href="/">← Back to home</a></nav>
+  <main class="book-page">
+    <section class="book-images" aria-label="Project images">{images_html}</section>
+    <article class="book-copy">
+      <header class="book-heading"><h1>{title}</h1>
+        <p class="book-byline">{author}</p>{publication_html}</header>
+      <div class="essay">{content}</div>
+    </article>
+  </main>
+</body>
+</html>

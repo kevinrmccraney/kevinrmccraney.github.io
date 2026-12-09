@@ -1,0 +1,1601 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>CSS Ledger Slip Clone</title>
+        <style>
+            @font-face {
+                font-family: "Kevin Hand";
+                src: url("KevinHand.woff2") format("woff2");
+                font-weight: normal;
+                font-style: normal;
+            }
+            :root {
+                --paper: #f2f4f5;
+                --rule: rgba(39, 146, 186, 0.78);
+                --rule-soft: rgba(107, 188, 211, 0.38);
+                --rule-dark: rgba(9, 104, 139, 0.72);
+                --rule-faint: rgba(158, 214, 226, 0.34);
+                --label: #0b7192;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            html,
+            body {
+                min-height: 100%;
+                margin: 0;
+            }
+
+            html {
+                background: #6f4528 url("wood-desk.jpg") center center / cover fixed no-repeat;
+            }
+
+            body {
+                display: grid;
+                place-items: center;
+                padding-top: 18px;
+                padding-bottom: 18px;
+                font-family: Arial, Helvetica, sans-serif;
+                background: transparent;
+            }
+
+            .stage {
+                display: flex;
+                gap: 12px;
+                justify-content: center;
+                align-items: flex-start;
+                flex-wrap: wrap;
+                width: 100%;
+            }
+
+            .reference-frame {
+                --card-x: 0px;
+                --card-y: 0px;
+                --table-rotate: -1.2deg;
+                --table-tilt-x: 0.8deg;
+                position: relative;
+                width: 264px;
+                height: 461px;
+                overflow: visible;
+                perspective: 900px;
+            }
+
+            .reference-frame.is-new {
+                animation: deal-card 340ms cubic-bezier(0.2, 0.75, 0.25, 1);
+            }
+
+            @keyframes deal-card {
+                from { opacity: 0; transform: translate(-34px, 8px) rotate(-3deg) scale(0.97); }
+                to { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+            }
+
+            .card-toggle {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            .card-hitbox {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 264px;
+                height: 461px;
+                background: transparent;
+                cursor: grab;
+                display: block;
+                z-index: 20;
+                touch-action: none;
+                transform: translate(var(--card-x), var(--card-y))
+                    rotateZ(var(--table-rotate));
+                transform-origin: center center;
+            }
+
+            .card {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 264px;
+                height: 461px;
+                transition: transform 760ms cubic-bezier(0.45, 0.05, 0.2, 1);
+                transform: translate(var(--card-x), var(--card-y))
+                    rotateX(var(--table-tilt-x)) rotateZ(var(--table-rotate))
+                    rotateY(0deg);
+                transform-style: preserve-3d;
+                transform-origin: center center;
+            }
+
+            .card-toggle:checked ~ .card {
+                transform: translate(var(--card-x), var(--card-y))
+                    rotateX(var(--table-tilt-x)) rotateZ(var(--table-rotate))
+                    rotateY(180deg);
+            }
+
+            .reference-frame.is-dragging .card {
+                transition: none;
+            }
+
+            .reference-frame.is-dragging .card-hitbox.is-moving {
+                cursor: grabbing;
+            }
+
+            /* Clear counter-clockwise / clockwise rotation cursors. */
+            .card-hitbox.is-rotate-left,
+            .card-hitbox.is-rotating-left {
+                cursor:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='42' viewBox='0 0 42 42'%3E%3Cpath d='M7 29C10 35 17 38 24 37C32 36 38 29 38 21C38 13 32 7 24 6C18 5 12 8 9 13L4 9L5 21L16 17L11 14C14 10 19 8 24 9C30 10 35 15 35 21C35 27 30 33 24 34C18 35 13 32 10 27Z' fill='white' stroke='white' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M7 29C10 35 17 38 24 37C32 36 38 29 38 21C38 13 32 7 24 6C18 5 12 8 9 13L4 9L5 21L16 17L11 14C14 10 19 8 24 9C30 10 35 15 35 21C35 27 30 33 24 34C18 35 13 32 10 27Z' fill='%23223137'/%3E%3C/svg%3E") 21 21,
+                    grab;
+            }
+
+            .card-hitbox.is-rotate-right,
+            .card-hitbox.is-rotating-right {
+                cursor:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='42' viewBox='0 0 42 42'%3E%3Cg transform='translate(42 0) scale(-1 1)'%3E%3Cpath d='M7 29C10 35 17 38 24 37C32 36 38 29 38 21C38 13 32 7 24 6C18 5 12 8 9 13L4 9L5 21L16 17L11 14C14 10 19 8 24 9C30 10 35 15 35 21C35 27 30 33 24 34C18 35 13 32 10 27Z' fill='white' stroke='white' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M7 29C10 35 17 38 24 37C32 36 38 29 38 21C38 13 32 7 24 6C18 5 12 8 9 13L4 9L5 21L16 17L11 14C14 10 19 8 24 9C30 10 35 15 35 21C35 27 30 33 24 34C18 35 13 32 10 27Z' fill='%23223137'/%3E%3C/g%3E%3C/svg%3E") 21 21,
+                    grab;
+            }
+
+            .card-hitbox.is-moving {
+                cursor: grabbing;
+            }
+
+            .card-toggle:focus-visible ~ .card .sheet.front {
+                outline: 2px solid rgba(13, 133, 173, 0.5);
+                outline-offset: 6px;
+            }
+
+            .sheet {
+                --paper-noise-opacity: 0.82;
+                --paper-noise-x: 0px;
+                --paper-noise-y: 0px;
+                --paper-brightness: 1;
+                --paper-saturation: 1;
+                position: absolute;
+                inset: 0;
+                overflow: hidden;
+                background: var(--paper);
+                border: 1px solid rgba(11, 11, 11, 0.86);
+                border-radius: 0.6px 0.2px 0.8px 0.3px;
+                backface-visibility: hidden;
+                clip-path: polygon(
+                    0.25% 0.1%,
+                    18% 0%,
+                    41% 0.14%,
+                    63% 0.03%,
+                    83% 0.16%,
+                    99.75% 0.05%,
+                    99.94% 17%,
+                    99.72% 38%,
+                    99.92% 61%,
+                    99.68% 84%,
+                    99.78% 99.88%,
+                    78% 99.74%,
+                    55% 99.94%,
+                    31% 99.78%,
+                    11% 99.91%,
+                    0.18% 99.7%,
+                    0.04% 77%,
+                    0.26% 54%,
+                    0.08% 29%
+                );
+                filter:
+                    brightness(var(--paper-brightness))
+                    saturate(var(--paper-saturation))
+                    drop-shadow(0 0 0.28px rgba(0, 0, 0, 0.5));
+                box-shadow:
+                    0 0 0 0.35px rgba(0, 0, 0, 0.32),
+                    0.45px 0.55px 0 rgba(0, 0, 0, 0.16),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+                    inset 1px 0 0 rgba(0, 0, 0, 0.1),
+                    inset -1px 0 0 rgba(255, 255, 255, 0.34),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+                transform-style: preserve-3d;
+                -webkit-backface-visibility: hidden;
+            }
+
+            .sheet::before {
+                position: absolute;
+                inset: 1px;
+                content: "";
+                opacity: var(--paper-noise-opacity);
+                transform: translate(var(--paper-noise-x), var(--paper-noise-y));
+                background:
+                    radial-gradient(
+                            circle at 18% 31%,
+                            rgba(43, 127, 154, 0.13) 0 0.58px,
+                            transparent 0.64px
+                        )
+                        0 0 / 5px 7px,
+                    radial-gradient(
+                            circle at 72% 67%,
+                            rgba(64, 122, 143, 0.1) 0 0.64px,
+                            transparent 0.7px
+                        )
+                        0 0 / 8px 11px,
+                    radial-gradient(
+                            circle at 44% 42%,
+                            rgba(255, 255, 255, 0.55) 0 0.7px,
+                            transparent 0.78px
+                        )
+                        0 0 / 7px 9px,
+                    radial-gradient(
+                            circle at 27% 74%,
+                            rgba(4, 115, 153, 0.08) 0 0.46px,
+                            transparent 0.52px
+                        )
+                        0 0 / 3px 13px,
+                    linear-gradient(
+                        90deg,
+                        rgba(0, 101, 133, 0.06),
+                        transparent 12%,
+                        transparent 71%,
+                        rgba(11, 103, 132, 0.05)
+                    ),
+                    linear-gradient(
+                        180deg,
+                        rgba(255, 255, 255, 0.32),
+                        rgba(229, 236, 239, 0.12)
+                    );
+                pointer-events: none;
+            }
+
+            .sheet.front::after {
+                position: absolute;
+                inset: 0;
+                z-index: 8;
+                content: "";
+                background:
+                    linear-gradient(
+                        90deg,
+                        rgba(0, 0, 0, 0.17),
+                        transparent 0.85%,
+                        transparent 98.7%,
+                        rgba(0, 0, 0, 0.13)
+                    ),
+                    linear-gradient(
+                        180deg,
+                        rgba(0, 0, 0, 0.13),
+                        transparent 0.7%,
+                        transparent 98.9%,
+                        rgba(0, 0, 0, 0.14)
+                    ),
+                    radial-gradient(
+                        circle at 0.4% 23%,
+                        rgba(255, 255, 255, 0.62) 0 1px,
+                        transparent 1.2px
+                    ),
+                    radial-gradient(
+                        circle at 99.5% 58%,
+                        rgba(255, 255, 255, 0.44) 0 0.9px,
+                        transparent 1.1px
+                    ),
+                    radial-gradient(
+                        circle at 38% 99.7%,
+                        rgba(0, 0, 0, 0.16) 0 0.8px,
+                        transparent 1px
+                    );
+                opacity: 0.52;
+                mix-blend-mode: multiply;
+                pointer-events: none;
+            }
+
+            .sheet.back {
+                background: #f0f3f4;
+                transform: rotateY(180deg);
+            }
+
+            .sheet.back::after {
+                position: absolute;
+                inset: 1px;
+                content: "";
+                background:
+                    radial-gradient(
+                        ellipse at 36% 27%,
+                        rgba(12, 106, 139, 0.09),
+                        transparent 23%
+                    ),
+                    radial-gradient(
+                        ellipse at 61% 64%,
+                        rgba(255, 255, 255, 0.34),
+                        transparent 29%
+                    ),
+                    repeating-linear-gradient(
+                        180deg,
+                        transparent 0 22px,
+                        rgba(25, 130, 164, 0.04) 22px 23px,
+                        transparent 23px 47px
+                    ),
+                    repeating-linear-gradient(
+                        90deg,
+                        transparent 0 19px,
+                        rgba(0, 83, 112, 0.025) 19px 20px,
+                        transparent 20px 43px
+                    );
+                opacity: 0.78;
+                pointer-events: none;
+            }
+
+            .back-ghost {
+                position: absolute;
+                inset: 49px 0 9px;
+                opacity: 0.12;
+                background: repeating-linear-gradient(
+                    180deg,
+                    transparent 0 22px,
+                    rgba(15, 124, 160, 0.85) 22px 23px,
+                    transparent 23px 47px
+                );
+                transform: translateZ(1px);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .card { transition: none; }
+                .reference-frame.is-new { animation: none; }
+            }
+
+            .surface {
+                position: absolute;
+                inset: 1px;
+                overflow: hidden;
+            }
+
+            .surface::before,
+            .surface::after {
+                position: absolute;
+                inset: 0;
+                content: "";
+                pointer-events: none;
+            }
+
+            .surface::before {
+                z-index: 2;
+                background:
+                    radial-gradient(
+                        circle at 7px 116px,
+                        rgba(0, 105, 139, 0.25) 0 0.55px,
+                        transparent 0.68px
+                    ),
+                    radial-gradient(
+                        circle at 70px 111px,
+                        rgba(255, 255, 255, 0.62) 0 0.75px,
+                        transparent 0.86px
+                    ),
+                    radial-gradient(
+                        circle at 173px 122px,
+                        rgba(0, 95, 130, 0.2) 0 0.5px,
+                        transparent 0.62px
+                    ),
+                    radial-gradient(
+                        circle at 229px 238px,
+                        rgba(0, 106, 143, 0.17) 0 0.48px,
+                        transparent 0.6px
+                    ),
+                    radial-gradient(
+                        circle at 44px 405px,
+                        rgba(255, 255, 255, 0.48) 0 0.9px,
+                        transparent 1.02px
+                    ),
+                    linear-gradient(
+                        90deg,
+                        transparent 0 22px,
+                        rgba(5, 111, 145, 0.045) 22px 23px,
+                        transparent 23px 139px,
+                        rgba(255, 255, 255, 0.26) 139px 140px,
+                        transparent 140px
+                    ),
+                    repeating-linear-gradient(
+                        180deg,
+                        transparent 0 12px,
+                        rgba(14, 125, 158, 0.025) 12px 13px,
+                        transparent 13px 31px
+                    );
+                mix-blend-mode: multiply;
+            }
+
+            .surface::after {
+                z-index: 5;
+                background:
+                    linear-gradient(
+                        180deg,
+                        transparent 0 108px,
+                        rgba(255, 255, 255, 0.3) 109px,
+                        transparent 111px
+                    ),
+                    repeating-linear-gradient(
+                        90deg,
+                        transparent 0 17px,
+                        rgba(255, 255, 255, 0.22) 17px 18px,
+                        transparent 18px 41px
+                    ),
+                    radial-gradient(
+                        ellipse at 50% 2%,
+                        rgba(255, 255, 255, 0.26),
+                        transparent 24%
+                    );
+                opacity: 0.66;
+                mix-blend-mode: screen;
+            }
+
+            .rule,
+            .divider {
+                position: absolute;
+                background:
+                    repeating-linear-gradient(
+                        90deg,
+                        transparent 0 7px,
+                        rgba(255, 255, 255, 0.34) 7px 8px,
+                        transparent 8px 18px,
+                        rgba(2, 90, 126, 0.28) 18px 19px,
+                        transparent 19px 34px
+                    ),
+                    linear-gradient(
+                        90deg,
+                        var(--rule-dark) 0%,
+                        rgba(12, 131, 171, 0.84) 14%,
+                        var(--rule-faint) 23%,
+                        var(--rule) 45%,
+                        rgba(13, 121, 158, 0.58) 73%,
+                        var(--rule-soft) 100%
+                    );
+                opacity: 0.86;
+            }
+
+            .rule {
+                left: 0;
+                right: 0;
+                height: 1px;
+                box-shadow:
+                    0 0.65px 0 rgba(91, 186, 212, 0.3),
+                    0 -0.25px 0 rgba(255, 255, 255, 0.58);
+            }
+
+            .rule::before,
+            .rule::after {
+                position: absolute;
+                content: "";
+                pointer-events: none;
+            }
+
+            .rule::before {
+                inset: -0.65px 0 auto;
+                height: 2px;
+                background:
+                    repeating-linear-gradient(
+                        90deg,
+                        transparent 0 12px,
+                        rgba(255, 255, 255, 0.58) 12px 13px,
+                        transparent 13px 27px,
+                        rgba(0, 99, 137, 0.22) 27px 29px,
+                        transparent 29px 48px
+                    ),
+                    linear-gradient(
+                        90deg,
+                        transparent,
+                        rgba(42, 152, 188, 0.36),
+                        transparent 82%
+                    );
+                opacity: 0.74;
+                mix-blend-mode: screen;
+            }
+
+            .rule::after {
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 1px;
+                background:
+                    linear-gradient(
+                        90deg,
+                        transparent 0 4%,
+                        rgba(242, 244, 245, 0.62) 4% 5%,
+                        transparent 5% 16%,
+                        rgba(7, 100, 137, 0.42) 16% 18%,
+                        transparent 18% 31%,
+                        rgba(255, 255, 255, 0.46) 31% 32%,
+                        transparent 32% 56%,
+                        rgba(0, 97, 131, 0.32) 56% 57%,
+                        transparent 57% 74%,
+                        rgba(255, 255, 255, 0.38) 74% 75%,
+                        transparent 75%
+                    ),
+                    repeating-linear-gradient(
+                        90deg,
+                        rgba(0, 0, 0, 0) 0 21px,
+                        rgba(2, 91, 122, 0.2) 21px 22px,
+                        rgba(255, 255, 255, 0.35) 22px 23px,
+                        transparent 23px 52px
+                    );
+                opacity: 0.82;
+            }
+
+            .divider {
+                top: 108px;
+                bottom: 9px;
+                left: 73px;
+                width: 1px;
+                box-shadow:
+                    0.75px 0 0 rgba(103, 186, 211, 0.28),
+                    -0.45px 0 0 rgba(255, 255, 255, 0.38);
+            }
+
+            .divider::before {
+                position: absolute;
+                inset: 0 -1px;
+                content: "";
+                background:
+                    repeating-linear-gradient(
+                        180deg,
+                        rgba(0, 105, 143, 0.12) 0 6px,
+                        rgba(255, 255, 255, 0.38) 6px 7px,
+                        rgba(28, 145, 181, 0.28) 7px 18px,
+                        transparent 18px 24px
+                    ),
+                    linear-gradient(
+                        180deg,
+                        var(--rule-faint),
+                        rgba(0, 96, 132, 0.4),
+                        rgba(129, 201, 219, 0.36)
+                    );
+                opacity: 0.78;
+            }
+
+            .label {
+                position: absolute;
+                top: 111px;
+                z-index: 4;
+                height: 10px;
+                color: var(--label);
+                font-size: 9px;
+                font-weight: 700;
+                line-height: 10px;
+                text-align: center;
+                letter-spacing: 0.35px;
+                text-shadow: 0 0 0.25px rgba(0, 99, 132, 0.65);
+            }
+
+            .date-label {
+                left: 0;
+                width: 73px;
+            }
+
+            .issued-label {
+                left: 74px;
+                width: 188px;
+            }
+
+            .writing {
+                position: absolute;
+                inset: 0;
+                z-index: 4;
+                width: 100%;
+                height: 100%;
+                overflow: visible;
+                color: rgba(34, 49, 55, 0.76);
+                filter: blur(0.12px);
+                mix-blend-mode: multiply;
+                pointer-events: none;
+            }
+
+            .writing text {
+                fill: currentColor;
+                font-family:
+                    "Bradley Hand", "Comic Sans MS", "Segoe Print", cursive;
+                font-size: 11px;
+                letter-spacing: 0.15px;
+            }
+
+            .writing .date {
+                font-size: 9.5px;
+            }
+
+            .writing .faint {
+                opacity: 0.62;
+            }
+
+            .writing .dark {
+                opacity: 0.88;
+            }
+
+            .writing .entry {
+                opacity: 0.78;
+            }
+
+            .writing .natural-row {
+                opacity: 0.74;
+            }
+
+            .writing .partial-overlap {
+                opacity: 0.82;
+            }
+
+            .writing .hang-down {
+                opacity: 0.84;
+            }
+
+            .writing path {
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.12;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                opacity: 0.66;
+            }
+
+            .writing .line-touch {
+                stroke-width: 0.92;
+                opacity: 0.54;
+            }
+
+            .writing .descender-cross {
+                stroke-width: 1.02;
+                opacity: 0.7;
+            }
+
+            .r-72 {
+                top: 51px;
+                opacity: 0.7;
+            }
+            .r-100 {
+                top: 79px;
+                opacity: 0.74;
+            }
+            .r-129 {
+                top: 108px;
+                opacity: 0.92;
+            }
+            .r-142 {
+                top: 121px;
+                opacity: 0.82;
+            }
+            .r-129,
+            .r-142 {
+                z-index: 3;
+                box-shadow:
+                    0 2px 0 rgba(5, 124, 164, 0.64),
+                    0 2.75px 0 rgba(119, 198, 217, 0.28),
+                    0 0.65px 0 rgba(91, 186, 212, 0.22),
+                    0 -0.25px 0 rgba(255, 255, 255, 0.58);
+            }
+
+            .r-129::before,
+            .r-142::before {
+                height: 4px;
+                background:
+                    repeating-linear-gradient(
+                        90deg,
+                        transparent 0 10px,
+                        rgba(255, 255, 255, 0.56) 10px 11px,
+                        transparent 11px 24px,
+                        rgba(0, 96, 132, 0.2) 24px 26px,
+                        transparent 26px 43px
+                    ),
+                    linear-gradient(
+                        180deg,
+                        rgba(13, 133, 173, 0.28),
+                        transparent 1px,
+                        rgba(17, 142, 181, 0.3) 2px,
+                        transparent 4px
+                    );
+                opacity: 0.84;
+            }
+
+            .r-168 {
+                top: 147px;
+                opacity: 0.75;
+            }
+            .r-191 {
+                top: 170px;
+                opacity: 0.79;
+            }
+            .r-215 {
+                top: 194px;
+                opacity: 0.73;
+            }
+            .r-238 {
+                top: 217px;
+                opacity: 0.77;
+            }
+            .r-261 {
+                top: 240px;
+                opacity: 0.87;
+            }
+            .r-284 {
+                top: 263px;
+                opacity: 0.81;
+            }
+            .r-308 {
+                top: 287px;
+                opacity: 0.76;
+            }
+            .r-331 {
+                top: 310px;
+                opacity: 0.85;
+            }
+            .r-354 {
+                top: 333px;
+                opacity: 0.88;
+            }
+            .r-377 {
+                top: 356px;
+                opacity: 0.78;
+            }
+            .r-401 {
+                top: 380px;
+                opacity: 0.8;
+            }
+            .r-424 {
+                top: 403px;
+                opacity: 0.77;
+            }
+            .r-447 {
+                top: 426px;
+                opacity: 0.83;
+            }
+            .r-470 {
+                top: 449px;
+                opacity: 0.8;
+            }
+
+            /* Let the card sit visually above the drag hitbox,
+       but don't let the card itself intercept clicks. */
+            .card {
+                z-index: 30;
+                pointer-events: none;
+            }
+
+            /* The drag/rotate/flip layer remains active underneath. */
+            .card-hitbox {
+                z-index: 20;
+            }
+
+            /* Editable handwriting layer */
+            .ledger-writing {
+                position: absolute;
+                inset: 0;
+                z-index: 40;
+
+                font-family: "Kevin Hand", cursive;
+                color: rgba(34, 49, 55, 0.82);
+
+                pointer-events: none;
+                mix-blend-mode: multiply;
+            }
+
+            /* Each ledger row spans both columns. */
+            .ledger-row {
+                position: absolute;
+                left: 0;
+                right: 7px;
+                height: 20px;
+                line-height: 20px;
+                font-family: "Kevin Hand", cursive;
+                font-size: 15px;
+                pointer-events: none;
+            }
+
+            /* Editable text in ISSUED TO. */
+            .ledger-text {
+                position: absolute;
+                left: 80px;
+                right: 0;
+                height: 20px;
+                line-height: 20px;
+                padding: 0 3px;
+                font-family: "Kevin Hand", cursive;
+                font-size: 15px;
+                letter-spacing: 0.1px;
+                color: rgba(34, 49, 55, 0.82);
+                white-space: nowrap;
+                overflow: hidden;
+                outline: none;
+                pointer-events: auto;
+                cursor: text;
+            }
+
+            .ledger-text:focus {
+                background: rgba(255, 255, 255, 0.12);
+            }
+
+            /* Stable, very small handwriting irregularities. These are visual only. */
+            .ledger-text,
+            .top-writing {
+                --hand-x: 0px;
+                --hand-y: 0px;
+                --hand-rotate: 0deg;
+                --hand-opacity: 0.82;
+                --hand-spacing: 0.1px;
+                transform: translate(var(--hand-x), var(--hand-y)) rotate(var(--hand-rotate));
+                opacity: var(--hand-opacity);
+                letter-spacing: var(--hand-spacing);
+                transform-origin: left center;
+            }
+
+            /* Handwritten check/X toggle in DATE. */
+            .ledger-check {
+                position: absolute;
+                left: 25px;
+                top: -1px;
+                width: 28px;
+                height: 20px;
+                padding: 0;
+                margin: 0;
+                border: 0;
+                background: transparent;
+                font-family: "Kevin Hand", cursive;
+                font-size: 16px;
+                font-weight: normal;
+                line-height: 20px;
+                color: rgba(34, 49, 55, 0.82);
+                appearance: none;
+                -webkit-appearance: none;
+                cursor: pointer;
+                pointer-events: auto;
+                outline: none;
+                mix-blend-mode: multiply;
+            }
+
+            .ledger-check:focus-visible {
+                outline: 1px dashed rgba(34, 49, 55, 0.35);
+            }
+
+            /* Align editable text to your existing ruled lines */
+            .row-1 {
+                top: 154px;
+            }
+            .row-2 {
+                top: 177px;
+            }
+            .row-3 {
+                top: 201px;
+            }
+            .row-4 {
+                top: 224px;
+            }
+            .row-5 {
+                top: 247px;
+            }
+            .row-6 {
+                top: 270px;
+            }
+            .row-7 {
+                top: 294px;
+            }
+            .row-8 {
+                top: 317px;
+            }
+            .row-9 {
+                top: 340px;
+            }
+            .row-10 {
+                top: 363px;
+            }
+            .row-11 {
+                top: 387px;
+            }
+            .row-12 {
+                top: 410px;
+            }
+            .row-13 {
+                top: 433px;
+            }
+            .row-14 {
+                top: 456px;
+            }
+
+
+
+            .top-writing {
+                position: absolute;
+                left: 12px;
+                right: 10px;
+                z-index: 42;
+                height: 23px;
+                line-height: 23px;
+                padding: 0 3px;
+                overflow: hidden;
+                white-space: nowrap;
+                outline: none;
+                pointer-events: auto;
+                cursor: text;
+                font-family: "Kevin Hand", cursive;
+                font-size: 17px;
+                color: rgba(34, 49, 55, 0.82);
+                mix-blend-mode: multiply;
+            }
+            .top-writing.top-1 { top: 28px; }
+            .top-writing.top-2 { top: 56px; }
+            .top-writing:focus { background: rgba(255, 255, 255, 0.12); }
+
+            .sketch-canvas {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 20;
+                pointer-events: none;
+                touch-action: none;
+                cursor: crosshair;
+            }
+            .card-toggle:checked ~ .card .sketch-canvas { pointer-events: auto; }
+            .sketch-clear,
+            .sketch-flip,
+            .sketch-delete {
+                position: absolute;
+                right: 9px;
+                bottom: 9px;
+                z-index: 24;
+                padding: 3px 7px;
+                border: 1px solid rgba(34,49,55,.18);
+                border-radius: 10px;
+                background: rgba(255,255,255,.72);
+                color: rgba(34,49,55,.58);
+                font: 11px/1.2 Arial, sans-serif;
+                opacity: 0;
+                pointer-events: auto;
+                cursor: pointer;
+                transition: opacity 120ms ease;
+            }
+            .sketch-flip { right: 52px; }
+            .sketch-delete {
+                right: 92px;
+                color: rgba(120, 42, 34, .72);
+            }
+            .sheet.back:hover .sketch-clear,
+            .sheet.back:hover .sketch-flip,
+            .sheet.back:hover .sketch-delete,
+            .sketch-clear:focus-visible,
+            .sketch-flip:focus-visible,
+            .sketch-delete:focus-visible { opacity: 1; }
+
+            .zoom-controls {
+                display: flex;
+                align-items: center;
+                height: 30px;
+                border: 1px solid rgba(34,49,55,.28);
+                border-radius: 16px;
+                background: rgba(255,255,255,.92);
+                box-shadow: 0 2px 8px rgba(0,0,0,.08);
+                overflow: hidden;
+            }
+            .zoom-button {
+                width: 29px;
+                height: 28px;
+                border: 0;
+                background: transparent;
+                color: rgba(34,49,55,.78);
+                cursor: pointer;
+                font-size: 17px;
+            }
+            .zoom-level {
+                min-width: 44px;
+                text-align: center;
+                font-size: 11px;
+                color: rgba(34,49,55,.72);
+                user-select: none;
+            }
+
+            .utility-controls {
+                position: fixed;
+                right: 18px;
+                bottom: 18px;
+                z-index: 1000;
+                display: flex;
+                align-items: flex-end;
+                gap: 8px;
+                font-family: Arial, Helvetica, sans-serif;
+            }
+
+            .utility-button {
+                width: 30px;
+                height: 30px;
+                border: 1px solid rgba(34, 49, 55, 0.28);
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.92);
+                color: rgba(34, 49, 55, 0.78);
+                font: inherit;
+                font-size: 17px;
+                line-height: 1;
+                cursor: pointer;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            }
+
+            .utility-button:hover,
+            .utility-button:focus-visible {
+                border-color: rgba(34, 49, 55, 0.5);
+                outline: none;
+            }
+
+            .help-wrap {
+                position: relative;
+            }
+
+            .help-bubble {
+                position: absolute;
+                right: 0;
+                bottom: 40px;
+                width: 250px;
+                padding: 13px 15px 14px;
+                border: 1px solid rgba(34, 49, 55, 0.22);
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.97);
+                color: rgba(34, 49, 55, 0.84);
+                box-shadow: 0 7px 24px rgba(0, 0, 0, 0.11);
+                font-family: "Kevin Hand", cursive;
+                font-size: 18px;
+                line-height: 1.35;
+            }
+
+            .help-bubble::after {
+                content: "";
+                position: absolute;
+                right: 10px;
+                bottom: -6px;
+                width: 10px;
+                height: 10px;
+                background: inherit;
+                border-right: 1px solid rgba(34, 49, 55, 0.22);
+                border-bottom: 1px solid rgba(34, 49, 55, 0.22);
+                transform: rotate(45deg);
+            }
+
+            .help-bubble[hidden] {
+                display: none;
+            }
+
+        </style>
+    </head>
+    <body>
+        <div class="stage">
+            <main
+                class="reference-frame"
+                aria-label="CSS clone of a ruled issue ledger slip"
+            >
+                <input
+                    class="card-toggle"
+                    id="card-flip-toggle"
+                    type="checkbox"
+                    aria-label="Flip card"
+                />
+                <label
+                    class="card-hitbox"
+                    for="card-flip-toggle"
+                    aria-label="Flip card"
+                ></label>
+                <div class="card">
+                    <section class="sheet front" aria-hidden="true">
+                        <div class="surface">
+                            <div class="rule r-72"></div>
+                            <div class="rule r-100"></div>
+                            <div class="rule r-129"></div>
+                            <div class="rule r-142"></div>
+                            <div class="rule r-168"></div>
+                            <div class="rule r-191"></div>
+                            <div class="rule r-215"></div>
+                            <div class="rule r-238"></div>
+                            <div class="rule r-261"></div>
+                            <div class="rule r-284"></div>
+                            <div class="rule r-308"></div>
+                            <div class="rule r-331"></div>
+                            <div class="rule r-354"></div>
+                            <div class="rule r-377"></div>
+                            <div class="rule r-401"></div>
+                            <div class="rule r-424"></div>
+                            <div class="rule r-447"></div>
+                            <div class="rule r-470"></div>
+
+                            <div class="divider"></div>
+
+                            <div class="label date-label">DATE</div>
+                            <div class="label issued-label">ISSUED TO</div>
+
+                            <div class="top-writing top-1" contenteditable="true" spellcheck="false" aria-label="Top line 1"></div>
+                            <div class="top-writing top-2" contenteditable="true" spellcheck="false" aria-label="Top line 2"></div>
+
+                            <div class="ledger-writing">
+                                <div class="ledger-row row-1">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 1 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-2">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 2 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-3">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 3 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-4">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 4 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-5">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 5 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-6">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 6 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-7">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 7 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-8">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 8 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-9">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 9 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-10">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 10 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-11">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 11 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-12">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 12 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-13">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 13 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                                <div class="ledger-row row-14">
+                                    <button
+                                        class="ledger-check"
+                                        type="button"
+                                        data-state="blank"
+                                        aria-label="Toggle row 14 status"
+                                    ></button>
+                                    <div
+                                        class="ledger-text"
+                                        contenteditable="true"
+                                        spellcheck="false"
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="sheet back" aria-hidden="true">
+                        <div class="back-ghost"></div>
+                        <canvas class="sketch-canvas" aria-label="Freehand sketch area"></canvas>
+                        <button class="sketch-delete" type="button" aria-label="Delete this card">Delete</button>
+                        <button class="sketch-flip" type="button">Flip</button>
+                        <button class="sketch-clear" type="button">Clear</button>
+                    </section>
+                </div>
+            </main>
+        </div>
+
+        <div class="utility-controls" aria-label="Card controls">
+            <div class="zoom-controls" aria-label="Zoom controls">
+                <button class="zoom-button" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+                <span class="zoom-level" id="zoom-level">100%</span>
+                <button class="zoom-button" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+            </div>
+            <button class="utility-button" id="add-card" type="button" aria-label="Add a new card">+</button>
+            <div class="help-wrap">
+                <div class="help-bubble" id="help-bubble" role="note" hidden>
+                    My mother bought a big beautiful library desk at an estate sale, and it came with these cards used to track borrowing of books. I decided to use them as todo lists, and simulated them on the web here, for your enjoyment.
+                </div>
+                <button class="utility-button" id="help-toggle" type="button" aria-label="Show note" aria-expanded="false" aria-controls="help-bubble">?</button>
+            </div>
+        </div>
+
+        <script>
+            const STORAGE_KEY = "handwritten-ledger-v2";
+            const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+            const stage = document.querySelector(".stage");
+            const templateCard = stage.querySelector(".reference-frame").cloneNode(true);
+            let zoom = 1;
+            let saveTimer = null;
+
+            function makeCardId() {
+                if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+                return `card-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            }
+
+            function hashString(value) {
+                let h = 2166136261;
+                for (let i = 0; i < value.length; i++) {
+                    h ^= value.charCodeAt(i);
+                    h = Math.imul(h, 16777619);
+                }
+                return h >>> 0;
+            }
+
+            function seededUnit(seed, salt = 0) {
+                let x = (hashString(String(seed)) + Math.imul(salt + 1, 0x9e3779b1)) >>> 0;
+                x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+                return (x >>> 0) / 4294967295;
+            }
+
+            function applyVisualVariation(frame, cardId) {
+                const sheetValues = {
+                    opacity: 0.75 + seededUnit(cardId, 1) * 0.12,
+                    x: -1.2 + seededUnit(cardId, 2) * 2.4,
+                    y: -1.2 + seededUnit(cardId, 3) * 2.4,
+                    brightness: 0.985 + seededUnit(cardId, 4) * 0.03,
+                    saturation: 0.97 + seededUnit(cardId, 5) * 0.06
+                };
+                frame.querySelectorAll('.sheet').forEach(sheet => {
+                    sheet.style.setProperty('--paper-noise-opacity', sheetValues.opacity.toFixed(3));
+                    sheet.style.setProperty('--paper-noise-x', `${sheetValues.x.toFixed(2)}px`);
+                    sheet.style.setProperty('--paper-noise-y', `${sheetValues.y.toFixed(2)}px`);
+                    sheet.style.setProperty('--paper-brightness', sheetValues.brightness.toFixed(3));
+                    sheet.style.setProperty('--paper-saturation', sheetValues.saturation.toFixed(3));
+                });
+
+                frame.querySelectorAll('.top-writing, .ledger-text').forEach((el, i) => {
+                    const salt = 20 + i * 7;
+                    const x = -0.18 + seededUnit(cardId, salt) * 0.36;
+                    const y = -0.40 + seededUnit(cardId, salt + 1) * 0.80;
+                    const rot = -0.15 + seededUnit(cardId, salt + 2) * 0.30;
+                    const opacity = 0.79 + seededUnit(cardId, salt + 3) * 0.08;
+                    const spacing = 0.02 + seededUnit(cardId, salt + 4) * 0.16;
+                    el.style.setProperty('--hand-x', `${x.toFixed(2)}px`);
+                    el.style.setProperty('--hand-y', `${y.toFixed(2)}px`);
+                    el.style.setProperty('--hand-rotate', `${rot.toFixed(3)}deg`);
+                    el.style.setProperty('--hand-opacity', opacity.toFixed(3));
+                    el.style.setProperty('--hand-spacing', `${spacing.toFixed(3)}px`);
+                });
+            }
+
+            function placeCaretAtEnd(element) {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                range.collapse(false);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+
+            function scheduleSave() {
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(saveState, 120);
+            }
+
+            function cardState(frame) {
+                const pose = frame._ledgerState || {x:0,y:0,angle:-1.2};
+                const canvas = frame.querySelector(".sketch-canvas");
+                return {
+                    id: frame.dataset.cardId || makeCardId(),
+                    x: pose.x, y: pose.y, angle: pose.angle,
+                    flipped: frame.querySelector(".card-toggle").checked,
+                    top: [...frame.querySelectorAll(".top-writing")].map(el => el.textContent),
+                    rows: [...frame.querySelectorAll(".ledger-text")].map(el => el.textContent),
+                    marks: [...frame.querySelectorAll(".ledger-check")].map(el => el.dataset.state || "blank"),
+                    sketch: canvas ? canvas.toDataURL("image/png") : null
+                };
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({zoom, cards:[...stage.querySelectorAll(".reference-frame")].map(cardState)}));
+                } catch (err) {
+                    console.warn("Could not save ledger state", err);
+                }
+            }
+
+            function setZoom(next, persist=true) {
+                zoom = clamp(Math.round(next * 10) / 10, 0.5, 2);
+                stage.style.zoom = String(zoom);
+                document.getElementById("zoom-level").textContent = `${Math.round(zoom * 100)}%`;
+                if (persist) scheduleSave();
+            }
+
+            function configureCanvas(frame, savedImage=null) {
+                const canvas = frame.querySelector(".sketch-canvas");
+                const clear = frame.querySelector(".sketch-clear");
+                const flip = frame.querySelector(".sketch-flip");
+                const del = frame.querySelector(".sketch-delete");
+                const cssW = 264, cssH = 461;
+                const dpr = Math.max(1, window.devicePixelRatio || 1);
+                canvas.width = Math.round(cssW * dpr);
+                canvas.height = Math.round(cssH * dpr);
+                const ctx = canvas.getContext("2d");
+                ctx.setTransform(dpr,0,0,dpr,0,0);
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                ctx.lineWidth = 1.7;
+                ctx.strokeStyle = "rgba(34,49,55,.76)";
+                let drawing = false;
+
+                const pt = e => {
+                    const r = canvas.getBoundingClientRect();
+                    return {x:(e.clientX-r.left)*(cssW/r.width), y:(e.clientY-r.top)*(cssH/r.height)};
+                };
+                canvas.addEventListener("pointerdown", e => {
+                    e.preventDefault(); e.stopPropagation(); drawing=true;
+                    const p=pt(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); canvas.setPointerCapture(e.pointerId);
+                });
+                canvas.addEventListener("pointermove", e => {
+                    if(!drawing) return; e.preventDefault(); e.stopPropagation();
+                    const p=pt(e); ctx.lineTo(p.x,p.y); ctx.stroke();
+                });
+                const end = e => {
+                    if(!drawing) return; drawing=false;
+                    if(canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+                    scheduleSave();
+                };
+                canvas.addEventListener("pointerup", end);
+                canvas.addEventListener("pointercancel", end);
+                flip.addEventListener("pointerdown", e => e.stopPropagation());
+                flip.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); frame.querySelector(".card-toggle").checked=false; scheduleSave(); });
+                clear.addEventListener("pointerdown", e => e.stopPropagation());
+                clear.addEventListener("click", e => {
+                    e.preventDefault(); e.stopPropagation();
+                    ctx.clearRect(0,0,cssW,cssH); scheduleSave();
+                });
+                del.addEventListener("pointerdown", e => e.stopPropagation());
+                del.addEventListener("click", e => {
+                    e.preventDefault(); e.stopPropagation();
+                    frame.remove();
+                    saveState();
+                });
+                if(savedImage) {
+                    const img=new Image();
+                    img.onload=()=>ctx.drawImage(img,0,0,cssW,cssH);
+                    img.src=savedImage;
+                }
+            }
+
+            function setMark(button, state) {
+                const normalized = ["blank","check","x"].includes(state) ? state : "blank";
+                button.dataset.state = normalized;
+                button.textContent = normalized === "check" ? "✓" : normalized === "x" ? "X" : "";
+                button.setAttribute("aria-label", `Row status: ${normalized}. Click to change.`);
+            }
+
+            function initializeCard(frame, index, saved=null) {
+                if (frame.dataset.initialized === "true") return;
+                frame.dataset.initialized = "true";
+                const cardId = saved?.id || frame.dataset.cardId || makeCardId();
+                frame.dataset.cardId = cardId;
+                applyVisualVariation(frame, cardId);
+                const hitbox = frame.querySelector(".card-hitbox");
+                const toggle = frame.querySelector(".card-toggle");
+                const toggleId = `card-flip-toggle-${index}`;
+                toggle.id = toggleId; hitbox.htmlFor = toggleId;
+                const state = frame._ledgerState = {
+                    x:saved?.x || 0, y:saved?.y || 0,
+                    angle:Number.isFinite(saved?.angle) ? saved.angle : -1.2,
+                    startX:0,startY:0,pointerX:0,pointerY:0,centerX:0,centerY:0,lastPointerAngle:0,
+                    mode:"move",dragging:false,moved:false
+                };
+                toggle.checked = !!saved?.flipped;
+
+                const applyCardPose = () => {
+                    frame.style.setProperty("--card-x", `${state.x}px`);
+                    frame.style.setProperty("--card-y", `${state.y}px`);
+                    frame.style.setProperty("--table-rotate", `${state.angle + state.x * .018}deg`);
+                    frame.style.setProperty("--table-tilt-x", `${clamp(.8 - state.y * .012,-2.5,2.5)}deg`);
+                };
+                const clearHitboxMode = () => hitbox.classList.remove("is-rotate-left","is-rotate-right","is-rotating-left","is-rotating-right","is-moving");
+                const getPointerZone = event => {
+                    const rect = hitbox.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return "move";
+
+                    // Convert pointer coordinates back into the card's logical
+                    // 264 x 461 coordinate space so rotate zones remain aligned
+                    // at every workspace zoom level.
+                    const x = (event.clientX - rect.left) * (264 / rect.width);
+                    const y = (event.clientY - rect.top) * (461 / rect.height);
+                    const inTopOrBottomCorner = y < 106 || y > 355;
+
+                    if (x < 78 && inTopOrBottomCorner) return "rotate-left";
+                    if (x > 186 && inTopOrBottomCorner) return "rotate-right";
+                    return "move";
+                };
+                const setHoverMode = mode => { clearHitboxMode(); if(mode==="rotate-left")hitbox.classList.add("is-rotate-left"); if(mode==="rotate-right")hitbox.classList.add("is-rotate-right"); };
+                const pointerAngle = event => Math.atan2(event.clientY-state.centerY,event.clientX-state.centerX)*180/Math.PI;
+                const rotationDelta = event => { const next=pointerAngle(event); let d=next-state.lastPointerAngle; if(d>180)d-=360;if(d< -180)d+=360;state.lastPointerAngle=next;return d; };
+                applyCardPose();
+
+                hitbox.addEventListener("pointerdown", event => {
+                    const rect=hitbox.getBoundingClientRect();
+                    state.startX=state.x; state.startY=state.y; state.pointerX=event.clientX; state.pointerY=event.clientY;
+                    state.centerX=rect.left+rect.width/2; state.centerY=rect.top+rect.height/2; state.mode=getPointerZone(event);
+                    state.dragging=true; state.moved=false; state.lastPointerAngle=pointerAngle(event); frame.classList.add("is-dragging");
+                    clearHitboxMode(); hitbox.classList.add(state.mode==="move"?"is-moving":`is-rotating-${state.mode.split("-")[1]}`); hitbox.setPointerCapture(event.pointerId);
+                });
+                hitbox.addEventListener("pointermove", event => {
+                    if(!state.dragging){setHoverMode(getPointerZone(event));return;}
+                    const dx=(event.clientX-state.pointerX)/zoom, dy=(event.clientY-state.pointerY)/zoom;
+                    const nextX=state.startX+dx, nextY=state.startY+dy;
+                    if(Math.hypot(nextX-state.startX,nextY-state.startY)>3)state.moved=true;
+                    if(state.mode==="move"){state.x=nextX;state.y=nextY;}else{state.angle+=rotationDelta(event);}
+                    applyCardPose();
+                });
+                const endDrag = event => {
+                    if(!state.dragging)return; state.dragging=false; frame.classList.remove("is-dragging"); clearHitboxMode(); setHoverMode(getPointerZone(event));
+                    if(hitbox.hasPointerCapture(event.pointerId))hitbox.releasePointerCapture(event.pointerId); scheduleSave();
+                };
+                hitbox.addEventListener("pointerup",endDrag); hitbox.addEventListener("pointercancel",endDrag);
+                hitbox.addEventListener("pointerleave",()=>{if(!state.dragging)clearHitboxMode();});
+                hitbox.addEventListener("click",event=>{if(!state.moved)return;event.preventDefault();event.stopPropagation();setTimeout(()=>state.moved=false,0);});
+                toggle.addEventListener("change",scheduleSave);
+
+                const editable=[...frame.querySelectorAll(".top-writing, .ledger-text")];
+                editable.forEach((field,i)=>{
+                    field.addEventListener("pointerdown",e=>e.stopPropagation()); field.addEventListener("click",e=>e.stopPropagation());
+                    field.addEventListener("input",scheduleSave);
+                    field.addEventListener("keydown",event=>{
+                        if(event.key==="Enter" || event.key==="Tab"){
+                            event.preventDefault(); const delta=event.key==="Tab"&&event.shiftKey?-1:1; const next=editable[i+delta];
+                            if(next){next.focus();placeCaretAtEnd(next);}
+                        }
+                    });
+                });
+                if(saved?.top) frame.querySelectorAll(".top-writing").forEach((el,i)=>el.textContent=saved.top[i]||"");
+                if(saved?.rows) frame.querySelectorAll(".ledger-text").forEach((el,i)=>el.textContent=saved.rows[i]||"");
+                frame.querySelectorAll(".ledger-check").forEach((button,i)=>{
+                    setMark(button,saved?.marks?.[i] || "blank");
+                    button.addEventListener("pointerdown",e=>e.stopPropagation());
+                    button.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const order=["blank","check","x"];setMark(button,order[(order.indexOf(button.dataset.state)+1)%3]);scheduleSave();});
+                });
+                configureCanvas(frame,saved?.sketch || null);
+            }
+
+            function blankClone() {
+                const clone=templateCard.cloneNode(true); clone.removeAttribute("data-initialized"); clone.removeAttribute("data-card-id");
+                clone.querySelector(".card-toggle").checked=false;
+                clone.querySelectorAll(".top-writing,.ledger-text").forEach(el=>el.textContent="");
+                clone.querySelectorAll(".ledger-check").forEach(b=>setMark(b,"blank"));
+                return clone;
+            }
+
+            function loadState() {
+                let saved=null; try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");}catch(_){saved=null;}
+                if(saved?.cards?.length){
+                    stage.innerHTML="";
+                    saved.cards.forEach((cs,i)=>{const card=blankClone();stage.appendChild(card);initializeCard(card,i+1,cs);});
+                    setZoom(saved.zoom || 1,false);
+                } else {
+                    const first=stage.querySelector(".reference-frame");
+                    first.querySelectorAll(".ledger-check").forEach(b=>setMark(b,"blank"));
+                    initializeCard(first,1,null); setZoom(1,false);
+                }
+            }
+
+            document.getElementById("add-card").addEventListener("click",()=>{
+                const clone=blankClone(); clone.classList.add("is-new"); stage.appendChild(clone);
+                initializeCard(clone,stage.querySelectorAll(".reference-frame").length,null);
+                clone.addEventListener("animationend",()=>clone.classList.remove("is-new"),{once:true});
+                scheduleSave();
+            });
+            document.getElementById("zoom-out").addEventListener("click",()=>setZoom(zoom-.1));
+            document.getElementById("zoom-in").addEventListener("click",()=>setZoom(zoom+.1));
+            const helpToggle=document.getElementById("help-toggle"), helpBubble=document.getElementById("help-bubble");
+            helpToggle.addEventListener("click",()=>{const open=helpBubble.hidden;helpBubble.hidden=!open;helpToggle.setAttribute("aria-expanded",String(open));});
+            loadState();
+        </script>
+    </body>
+</html>

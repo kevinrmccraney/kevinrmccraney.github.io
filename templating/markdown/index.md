@@ -11,33 +11,52 @@ keywords: index
 
 I am a graduate of the University of Washington's MSIM program, specializing in data science, user experience, and information architecture. If you'd like to hire me as a consultant, [here are some of the things I can do](./hire-me.html).
 
-<details><summary>Here's my [bio](./bio.html) and a [professional timeline](./timeline.html).</summary> I'm interested in music, teaching methods, the history of technology, community building, design, economics, and other such things.
+:::details
+Here's my [bio](./bio.html) and a [professional timeline](./timeline.html).
+:::hidden
+I'm interested in music, teaching methods, the history of technology, community building, design, economics, and other such things.
 
-I strive to make the oblique transparent and the abstract concrete. If that line sounds familiar, I might have used it on you in an interview or something. I identify as "personally introverted, professionally extroverted."</details>
+I strive to make the oblique transparent and the abstract concrete. If that line sounds familiar, I might have used it on you in an interview or something. I identify as "personally introverted, professionally extroverted."
+:::
 
 Get in touch at [GitHub](https://github.com/kevinrmccraney) or [via email](mailto:moneys_tower_0g@icloud.com).
 
 ## 📚 Selected Projects
 
+:::details
 - [Capstone: IAC Data Model Project](./capstone.html)
-- [Open Data Literacy Internship: NLP on Public Records](./odl.html)
-- [2015 iConference Video Contest](./iconference.html)
 - [Ongoing Job Application Visualization](./job-search.html)
 - [Manifest, My Organizing App](./manifest.html)
+:::hidden
+- [Handwriting To-do List](./art/handwriting-todo/)
+- [Open Data Literacy Internship: NLP on Public Records](./odl.html)
+- [2015 iConference Video Contest](./iconference.html)
+:::
 
 ## ✍️ Writing
 
+:::details
 - [Four Peaks: My Experience as a Professional Fish Counter](./fish-count.html)
 - [Questions Students Ask](./students.html)
-- [Building with AI](./building-with-ai.html)
-- [Hiring and the Job Search](./job-search.html)
+:::hidden
 - [Troubled Worlds Curriculum Design](./troubled-worlds.html)
-- [About this Site (and Personal Sites Generally)](./this-site.html)
-- [Generative AI Policy](./gen-ai.html)
 
-## 📝 Lists
+:::
 
-- Things I am doing [now](./now.html), inspired by Derek Sivers.
+## 📕 Art
+
+- [2023](./art/2023.html)
+- [A Year In Small Parts](./art/china.html)
+- [Childhood Art Vol. 1](./art/childhood-art.html)
+
+## 📝 Background Information
+
+:::details
 - [2026 Software projects](./2026-projects.html)
+- Things I am doing [now](./now.html), inspired by Derek Sivers.
+- [Generative AI Policy](./gen-ai.html)
+:::hidden
 - [Gear](./gear.html) I use to do various projects.
 - [Colophon](./colophon.html)
+- [About this Site (and Personal Sites Generally)](./this-site.html)
+:::

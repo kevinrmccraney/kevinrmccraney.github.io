@@ -1,117 +1,141 @@
-import markdown
-import re
-import os
+"""Build the site's Markdown pages, including flat /art/*.html pages.
+
+Requires: pip install markdown
+Run from any directory: python3 parsing_script.py
+"""
+from __future__ import annotations
+
+import html
 import logging
-import sys
+from pathlib import Path
+import re
 
-# Configure logging to output to stdout
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[logging.StreamHandler()]
-)
-logger = logging.getLogger()
+import markdown
 
-# Get the current working directory dynamically (for GitHub Actions)
-cwd = os.getcwd()
+ROOT = Path(__file__).resolve().parent
+SOURCE = ROOT / "templating" / "markdown"
+TEMPLATES = ROOT / "templating" / "templates"
+ART = ROOT / "art"
+IMAGE_ROOT = ROOT / "img" / "images"
+LOG = logging.getLogger(__name__)
 
-### ONE LINE FUNCTIONS
 
-# process text; args Text, Regex, Substitution string
-def choose_template(m): return f"{cwd}/templating/templates/{m.get('template', 'default')}.html"
-
-def process_text(t, r, s=""): return re.sub(r, s, t, count=1, flags=re.DOTALL).strip()
-
-def parse_markdown_to_html(markdown_txt): return markdown.markdown(markdown_txt)
-
-def replace_details(content, html_sub=False):
-    """
-    Replaces <details> with $DETAILS and </details> with $CLOSEDETAILS in the content.
-    """
-    logging.debug("substituting details and summary tags")
-    mapping = {
-        "<details>": "!!DETAILS",
-        "</details>": "!!CLOSE_DETAILS",
-        "<summary>": "!!SUMMARY",
-        "</summary>": "!!CLOSE_SUMMARY",
-    }
-
-    for key, value in mapping.items():
-        sub_one = key if not html_sub else value
-        sub_two = value if not html_sub else key
-        content = re.sub(rf'{sub_one}', f'{sub_two}', content)
-    return content
-
-def parse_markdown_metadata(markdown_content, input):
-    logging.info(f"parsing markdown metadata for {input}")
-    # Extract metadata from the Markdown content
-    re_str = r'^---(.*?)---'
+def parse_metadata(source: str) -> tuple[dict[str, str], str]:
+    match = re.match(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", source, re.S)
+    if not match:
+        return {}, source
     metadata = {}
-    metadata_match = re.match(re_str, markdown_content, re.DOTALL)
-    if metadata_match:
-        metadata_str = metadata_match.group(1).strip()
-        metadata_lines = metadata_str.split('\n')
-        for line in metadata_lines:
-            key, value = map(str.strip, line.split(':', 1))
-            metadata[key] = value
-
-        markdown_content = process_text(markdown_content, re_str)
-
-    return metadata, markdown_content
-
-def embed_into_template(data_dict, template_path):
-    logging.info("embedding data elements into template")
-    # Read the selected HTML template from a file
-    with open(template_path, 'r', encoding='utf-8') as template_file:
-        template = template_file.read()
-
-    # Iterate through the keys in data_dict and substitute in the template
-    for key, value in data_dict.items():
-        placeholder = "{"+key+"}"  # Create a placeholder like {{key}}
-        template = template.replace(placeholder, str(value))  # Substitute value into the template
-
-    # Handle special case for 'index'
-    if data_dict.get("keywords") == "index":
-        html_string = r'<x-placeholder>(.*?)</x-placeholder>'
-        template = process_text(template, html_string)
-
-    return template
+    for line in match.group(1).splitlines():
+        if ":" in line:
+            key, value = line.split(":", 1)
+            metadata[key.strip()] = value.strip()
+    return metadata, source[match.end():]
 
 
-def process_files(input, directory):
-        # Read Markdown content from a file (replace 'input.md' with your file name)
-        markdown_path = os.path.join(directory, "templating/markdown", input)
-        with open(markdown_path, 'r', encoding='utf-8') as file:
-            markdown_content = file.read()
+def render_markdown(text: str) -> str:
+    # Preserve the site's existing :::details / :::hidden convention.
+    text = re.sub(
+        r"(?m)^:::details\s*\n(.*?)\n:::hidden\s*\n(.*?)\n:::\s*$",
+        lambda m: "<details><summary>" + markdown.markdown(m.group(1).strip()) +
+                  "</summary>\n" + markdown.markdown(m.group(2).strip()) + "\n</details>",
+        text, flags=re.S,
+    )
+    return markdown.markdown(text, extensions=["extra", "sane_lists"])
 
-        # Parse metadata to determine the template
-        metadata, updated_markdown = parse_markdown_metadata(markdown_content, input)
 
-        # Choose a template based on metadata
-        template_path = choose_template(metadata)
+def fill_template(name: str, values: dict[str, str]) -> str:
+    template_file = TEMPLATES / (name + ".html")
+    if not template_file.is_file():
+        raise FileNotFoundError(f"Missing template: {template_file}")
+    result = template_file.read_text(encoding="utf-8")
+    for key, value in values.items():
+        result = result.replace("{" + key + "}", str(value))
+    if values.get("keywords") == "index":
+        result = re.sub(r"<x-placeholder>.*?</x-placeholder>", "", result, count=1, flags=re.S)
+    return result
 
-        # Parse Markdown to HTML
-        updated_markdown = replace_details(updated_markdown)
-        html_content = parse_markdown_to_html(updated_markdown)
-        html_content = replace_details(html_content, html_sub=True)
-        metadata["content"] = html_content
 
-        # Embed HTML content into the template
-        final_html = embed_into_template(metadata, template_path)
+def images_for(folder: str, title: str) -> tuple[str, str | None]:
+    """Return gallery image markup and cover path. No images are copied."""
+    folder_path = IMAGE_ROOT / folder
+    # Refuse traversal in metadata or accidental absolute paths.
+    if not folder or not re.fullmatch(r"[a-zA-Z0-9_-]+", folder):
+        LOG.warning("Invalid images directory %r for %s", folder, title)
+        return '<p class="missing-images">No images have been assigned to this project.</p>', None
+    images = sorted(
+        (p for p in folder_path.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif"}),
+        key=lambda p: p.name.lower(),
+    ) if folder_path.is_dir() else []
+    if not images:
+        LOG.warning("No photographs found for %s in img/images/%s/", title, folder)
+        return '<p class="missing-images">Images for this project are not available yet.</p>', None
+    fragments = []
+    for i, photo in enumerate(images):
+        url = "/img/images/" + folder + "/" + photo.name
+        fragments.append(
+            '<figure class="gallery-slide' + (' is-active' if i == 0 else '') + '"'
+            ' data-slide="' + str(i) + '">'
+            '<img src="' + html.escape(url, quote=True) + '" alt="' +
+            html.escape(f"{title}: image {i+1} of {len(images)}", quote=True) +
+            '" loading="' + ('eager' if i == 0 else 'lazy') + '"></figure>'
+        )
+    return (
+        '<div class="gallery" tabindex="0" aria-label="' + html.escape(title, quote=True) + ' image gallery">'
+        + "".join(fragments)
+        + ('<button class="gallery-arrow gallery-prev" type="button" aria-label="Previous image">&#8592;</button>'
+           '<button class="gallery-arrow gallery-next" type="button" aria-label="Next image">&#8594;</button>'
+           '<span class="gallery-count" aria-live="polite">1 / ' + str(len(images)) + '</span>' if len(images) > 1 else '')
+        + '</div>',
+        "/img/images/" + folder + "/" + images[0].name,
+    )
 
-        # get the output filename stem
-        output_filename = input.split(".md")[0]
 
-        # Write the final HTML to a file (replace 'output.html' with your desired output file name)
-        logging.info(f"writing output {output_filename}.html")
-        with open(f"{cwd}/{output_filename}.html", 'w', encoding='utf-8') as file:
-            file.write(final_html)
+def build() -> None:
+    # Prefer flat source files; support the older markdown/art/ layout too.
+    sources_by_name = {p.name: p for p in sorted((SOURCE / "art").glob("*.md"))}
+    sources_by_name.update({p.name: p for p in sorted(SOURCE.glob("*.md"))})
+    sources = sorted(sources_by_name.values(), key=lambda p: p.name)
+    seen_slugs: set[str] = set()
+    for source in sources:
+        if source.name.startswith("_") or source.stem == "art":
+            continue  # Ignore examples and the retired art collection Markdown.
+        metadata, body = parse_metadata(source.read_text(encoding="utf-8"))
+        template = metadata.get("template", "about")
+        values = dict(metadata)
+        values["content"] = render_markdown(body)
+        if template == "art":
+            slug = source.stem
+            if slug in seen_slugs:
+                raise ValueError(f"Duplicate art Markdown slug: {slug}")
+            seen_slugs.add(slug)
+            values["images_html"], cover = images_for(metadata.get("images", ""), metadata.get("title", slug))
+            values["author"] = html.escape(metadata.get("author", ""))
+            values["publication_html"] = (
+                '<p class="book-publication">' + html.escape(metadata["publication"]) + "</p>"
+                if metadata.get("publication") else ""
+            )
+            values["body_class"] = "art-page"
+            target = ART / (slug + ".html")
+        else:
+            if source.parent != SOURCE:
+                LOG.warning("Skipping non-art nested Markdown: %s", source)
+                continue
+            target = ROOT / (source.stem + ".html")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(fill_template(template, values), encoding="utf-8")
+        LOG.info("Built %s", target.relative_to(ROOT))
 
-def main():
-    # iterate through everything in the markdown directory
-    for file in os.listdir("templating/markdown"):
-        if file.endswith(".md"):
-            process_files(file, cwd)
+    # Remove only the former auto-generated collection index, never unrelated
+    # standalone pages under art/. Older art.md can remain without being built.
+    old_index = ART / "index.html"
+    if old_index.is_file():
+        old_html = old_index.read_text(encoding="utf-8")
+        if ("<title>Art & Books — Kevin McCraney</title>" in old_html
+                and '<main class="art-collection">' in old_html):
+            old_index.unlink()
+            LOG.info("Removed obsolete generated art/index.html")
+
 
 if __name__ == "__main__":
-    main()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    build()

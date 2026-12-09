@@ -26,7 +26,7 @@ I prize learning above all else, and anything that reduces opportunities for stu
 
 Students are welcome to use AI intentionally in all cases in my class, provided they document how, why, the model used, and the inputs and outputs precisely.</details>
 
-#### As a regular person
+#### As a regular person...
 <details><summary>I find the transformation that many GenAI tools are enabling in our digital commons abhorrent, but am still intrigued.</summary>
 
 I am sympathetic to many arguments about intellectual property and energy use of GenAI models, while at the same time finding the popular media arguments about them poorly articulated, specious, and downright incorrect in many cases. At the same time, GenAI models are incredibly powerful tools for compressing and retrieving information, and it "feels" important to have one's body of work preserved within them, for some inarticulable reason. They are also fun to play with and to explore.
@@ -34,6 +34,7 @@ I am sympathetic to many arguments about intellectual property and energy use of
 Separately, I believe that any statement about rapid AI transformation of the economy (<5 years for dissemination), AI consciousness, or AI personhood to be embarrassing regardless who it comes from, and likely indicative of disordered thinking.</details>
 
 <details><summary>Having stated those positions, I believe that learning, creativity, and the cultivation of human relationships are my most important values, which pervade every aspect of my work.</summary>
+
 
 Efficiency and effectiveness in the execution of one's duties is an important consideration, but not as essential as the three values above. I would rather present someone with an opportunity for development they have to struggle through than a prompt that automates away the friction of learning.</details>
 

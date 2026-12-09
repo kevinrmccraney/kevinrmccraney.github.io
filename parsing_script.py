@@ -32,15 +32,121 @@ def parse_metadata(source: str) -> tuple[dict[str, str], str]:
     return metadata, source[match.end():]
 
 
-def render_markdown(text: str) -> str:
-    # Preserve the site's existing :::details / :::hidden convention.
-    text = re.sub(
-        r"(?m)^:::details\s*\n(.*?)\n:::hidden\s*\n(.*?)\n:::\s*$",
-        lambda m: "<details><summary>" + markdown.markdown(m.group(1).strip()) +
-                  "</summary>\n" + markdown.markdown(m.group(2).strip()) + "\n</details>",
-        text, flags=re.S,
+def normalize_legacy_details(text: str) -> tuple[str, dict[str, str]]:
+    """Convert old project <details>/<summary> content to non-disclosure TL;DR markup.
+
+    The summary always displays. The body is controlled only by the tl;dr
+    button. Render both parts as Markdown, rather than leaving formatting raw
+    inside an HTML element. No native <details> tags reach the browser.
+    """
+    pattern = re.compile(
+        r"<details\b[^>]*>\s*<summary\b[^>]*>(.*?)</summary>\s*(?:<br\s*/?>)?(.*?)</details>",
+        re.I | re.S,
     )
-    return markdown.markdown(text, extensions=["extra", "sane_lists"])
+    replacements: dict[str, str] = {}
+
+    def replace(match: re.Match[str]) -> str:
+        token = f"MDLEGACYDETAILTOKEN{len(replacements)}X"
+        summary, expanded = (part.strip() for part in match.groups())
+        # The contents of legacy summary/body often contain Markdown.
+        summary_html = markdown.markdown(summary, extensions=["extra", "sane_lists"])
+        expanded_html = markdown.markdown(expanded, extensions=["extra", "sane_lists"])
+        replacements[token] = (
+            '<div class="tldr-group"><div class="tldr-summary">' + summary_html
+            + '</div><div class="tldr-extra">' + expanded_html + '</div></div>'
+        )
+        return "\n\n" + token + "\n\n"
+
+    return pattern.sub(replace, text), replacements
+
+
+def render_markdown(text: str) -> str:
+    """Render :::details/:::hidden in one Markdown pass, preserving list flow.
+
+    :::details begins normal content, :::hidden marks content hidden in tl;dr
+    mode, and ::: ends the block. Each hidden paragraph or list item gets a
+    CSS class; no wrapper elements or native disclosure controls are created.
+    """
+    text, legacy_blocks = normalize_legacy_details(text)
+    marker = "MDTLDRHIDDENMARKERX"
+    state = "normal"
+    output: list[str] = []
+    start_of_block = True
+
+    def is_list_item(line: str) -> bool:
+        return bool(re.match(r"^\s*(?:[-+*]\s+|\d+[.)]\s+)", line))
+
+    for line in text.splitlines():
+        directive = line.strip()
+        if directive == ":::details":
+            if state != "normal":
+                raise ValueError("Nested :::details blocks are unsupported")
+            state = "visible"
+            continue
+        if directive == ":::hidden":
+            if state != "visible":
+                raise ValueError(":::hidden must occur inside :::details")
+            state = "hidden"
+            # Paragraph boundaries must survive, but a list must remain one list.
+            if output and output[-1].strip() and not is_list_item(output[-1]):
+                output.append("")
+            start_of_block = True
+            continue
+        if directive == ":::":
+            if state == "normal":
+                raise ValueError("Unexpected ::: outside :::details")
+            state = "normal"
+            if output and output[-1].strip() and not is_list_item(output[-1]):
+                output.append("")
+            start_of_block = True
+            continue
+
+        if not line.strip():
+            output.append(line)
+            start_of_block = True
+            continue
+
+        list_match = re.match(r"^(\s*(?:[-+*]\s+|\d+[.)]\s+))(.*)$", line)
+        if state == "hidden":
+            if list_match:
+                line = list_match.group(1) + marker + list_match.group(2)
+            elif start_of_block and not line.startswith(("    ", "\t")):
+                # Heading/paragraph tokens become classes on the rendered nodes.
+                line = (re.sub(r"^(#{1,6}\s+)", r"\1" + marker, line)
+                        if re.match(r"^#{1,6}\s+", line) else marker + line)
+        output.append(line)
+        start_of_block = bool(list_match)
+
+    if state != "normal":
+        raise ValueError("Unclosed :::details block")
+
+    rendered = markdown.markdown("\n".join(output), extensions=["extra", "sane_lists"])
+    # The marker is only prepended at the beginning of a rendered element.
+    # Preserve <ul>/<ol> continuity and keep markup/links fully Markdown-rendered.
+    rendered = re.sub(
+        r"(<(?:li|p|h[1-6])\b)([^>]*>)(\s*)" + marker,
+        lambda m: m.group(1) + m.group(2)[:-1] +
+                  (' class="tldr-extra"' if 'class=' not in m.group(2) else '') +
+                  ">" + m.group(3),
+        rendered,
+    )
+    # Python-Markdown may wrap loose-list item contents in <p> tags.
+    # The visibility class still belongs on the <li>, never the paragraph.
+    rendered = re.sub(
+        r"(<li\b)([^>]*>)(\s*<p>)" + marker,
+        lambda m: m.group(1) + m.group(2)[:-1] +
+                  (' class="tldr-extra"' if 'class=' not in m.group(2) else '') +
+                  ">" + m.group(3),
+        rendered,
+    )
+    if marker in rendered:
+        raise ValueError("Unconsumed tl;dr marker in Markdown output")
+    for token, replacement in legacy_blocks.items():
+        rendered, count = re.subn(r"<p>\s*" + token + r"\s*</p>|" + token,
+                                  lambda _: replacement, rendered)
+        if count != 1:
+            raise ValueError(f"Could not place legacy details block: {token}")
+    return rendered
 
 
 def fill_template(name: str, values: dict[str, str]) -> str:

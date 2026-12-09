@@ -1,20 +1,10 @@
+// The tl;dr button controls content visibility; individual items are not disclosures.
 function tldr() {
-  var x = document.querySelectorAll('details');
-  var b = document.getElementById("tldr-btn");
-
-  // Toggle the button text based on the current state
-  if (b.textContent === "tell me more") {
-    b.textContent = "tl;dr";
-    Array.prototype.forEach.call(x, function (el) {
-      // Toggle the 'open' attribute on <details> tags
-      el.setAttribute("open", "");
+    const button = document.getElementById("tldr-btn");
+    if (!button) return;
+    const summaryMode = button.textContent.trim() === "tl;dr";
+    document.querySelectorAll(".tldr-extra").forEach((section) => {
+        section.hidden = summaryMode;
     });
-  } else {
-    b.textContent = "tell me more";
-    Array.prototype.forEach.call(x, function (el) {
-      // Toggle the 'open' attribute on <details> tags
-      el.removeAttribute("open");
-    });
-  }
-  
+    button.textContent = summaryMode ? "tell me more" : "tl;dr";
 }

@@ -90,20 +90,6 @@ img {
     }
 }
 
-details {
-    display: inline;
-    padding: 0;
-}
-details > summary {
-    display: inline;
-    padding: 0;
-}
-details > summary::-webkit-details-marker {
-    /* to remove triangle */
-    display: inline;
-    display: none;
-}
-
 /* Portrait tablet to landscape and desktop */
 @media (min-width: 768px) and (max-width: 979px) {
 }
@@ -134,3 +120,11 @@ details > summary::-webkit-details-marker {
 span button:hover + #tooltip {
     display: block;
 }
+
+
+/* TL;DR marks existing content; it must not alter the element's normal layout. */
+.tldr-extra[hidden] { display: none !important; }
+/* Old project pages use a visible summary followed by hidden-on-demand details. */
+.tldr-group > .tldr-summary > :first-child { margin-top: 0; }
+.tldr-group > .tldr-summary > :last-child { margin-bottom: 0; }
+.tldr-group > .tldr-extra > :first-child { margin-top: 0.6em; }

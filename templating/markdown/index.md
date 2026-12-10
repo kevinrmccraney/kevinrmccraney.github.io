@@ -48,6 +48,7 @@ Get in touch at [GitHub](https://github.com/kevinrmccraney) or [via email](mailt
 - [2023](./art/2023.html)
 - [A Year In Small Parts](./art/china.html)
 - [Childhood Art Vol. 1](./art/childhood-art.html)
+- [Patches & Stickers](./art/patches.html)
 
 ## 📝 Background Information
 

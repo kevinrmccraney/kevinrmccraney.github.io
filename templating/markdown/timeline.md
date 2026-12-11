@@ -46,7 +46,13 @@ When I was browsing the web relatively recently, I found [Shantini Vyas's websit
 **September 2019 - October 2022** Data Engineer at Four Peaks Environmental Science and Data Solutions, where I did all kinds of stuff and learned rapidly about technical work but also having a customer-focused mindset
 </summary></details>
 
-**October 2022 - Present** Data Engineer at Bold Penguin, where I maintained data pipelines for systems that process PDFs with computer vision, ingest data into a database, etc.
+**October 2022 - August 2025** Data Engineer at Bold Penguin, where I maintained data pipelines for systems that process PDFs with computer vision, ingest data into a database, etc.
+
+**September 2025 - May 2026** Unemployed, learning about AI/LLMs/Swift development and attending to pressing family matters.
+
+**May 2026 - September 2026** Software Engineer at EasyPost, where I was focused on a SOAP to REST parity migration for UPS APIs using Python, Ruby, and Go, two languages I hadn't encountered except as a part of this job.
+
+**September 2026 - Present** Unemployed, learning about AI/LLMs/Swift development and attending to pressing family matters.
 
 ## 🎉 Outcomes
 I still run into questions I'm not sure how to answer professionally, and put in lots of effort to self-study and learn new things.
